@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-build" content="2026.11.26-2">
+<meta name="app-build" content="2026.11.26-3">
 <meta name="theme-color" content="#0b0c10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,6 +45,7 @@ h1.pg{font-size:24px;font-weight:700;margin:2px 0 14px}
 .btn:active{transform:scale(.97)}.btn:disabled{opacity:.5}
 .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line2)}
 .btn.tint{background:var(--accent-soft);color:var(--accent)}
+.btn.bad{background:rgba(242,89,106,.14);color:var(--bad);border:1px solid rgba(242,89,106,.3)}
 .btn.sm{height:34px;padding:0 12px;font-size:13.5px}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.field label{font-size:13px;color:var(--dim);font-weight:600}
 .inp{height:46px;border-radius:var(--r-sm);border:1px solid var(--line2);background:var(--panel2);padding:0 14px;outline:none;width:100%;min-width:0}
@@ -201,6 +202,8 @@ details summary{cursor:pointer;color:var(--dim);font-size:13.5px;font-weight:600
  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+ <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+ <symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
@@ -440,13 +443,17 @@ function renderMon() {
   let st, sub, dotc;
   if (!cfg) { st = "المتابعة مو مضبوطة"; sub = "روح للإعدادات واكتب عدد الكابينات والأعمدة وشغّلها"; dotc = ""; }
   else if (!ok) { st = gwOk() ? "البوابة تحتاج تحديث" : "البوابة مطفية"; sub = gwOk() ? "البوابة اللي بالحاسبة نسخة قديمة ما بيها المتابعة. حدّث ملفاتها وسوي restart.bat" : "شغّل البوابة بالحاسبة حتى تشتغل المتابعة"; dotc = "bad"; }
+  else if (run && live.phase === "stopping") { st = "دا يوگف الفحص…"; sub = "ينتظر يخلص البورتات اللي بيدها هسه"; dotc = "run"; }
   else if (run) { st = live.phase === "login" ? "دا يسجل دخول بموقع الشركة…" : live.phase === "browser" ? "دا يفتح المتصفح بالحاسبة…" : "دا يفحص هسه"; sub = live.total ? `<span class="num">${live.done || 0}</span> من <span class="num">${live.total}</span> بورت${live.full ? " · فحص كامل" : ""}` : "بدا الفحص"; dotc = "run"; }
+  else if (live.stopped) { st = "الفحص انوگف"; sub = "انوگف " + ago(live.last) + " · انفحص <span class=\"num\">" + (live.done || 0) + "</span> من <span class=\"num\">" + (live.total || 0) + "</span> بورت" + (cfg.on && live.next ? " · الفحص التلقائي الجاي الساعة <span class=\"num\">" + hm(live.next) + "</span>" : ""); dotc = ""; }
   else if (live.err) { st = "آخر فحص ما كمل"; sub = esc(live.err); dotc = "bad"; }
   else if (cfg.on) { st = "المتابعة شغالة"; sub = (res ? "آخر فحص " + ago(res.at) + " · خلال <span class=\"num\">" + Math.max(1, Math.round((res.ms || 0) / 1000)) + "</span> ثانية" : "ما صار فحص بعد") + (live.next ? " · الجاي الساعة <span class=\"num\">" + hm(live.next) + "</span>" : ""); dotc = "ok"; }
   else { st = "المتابعة موقفة"; sub = res ? "آخر فحص " + ago(res.at) + ". شغّلها من الإعدادات حتى يفحص كل " + (cfg.every || 10) + " دقايق" : "شغّلها من الإعدادات"; dotc = ""; }
   const pct = run && live.total ? Math.round((live.done || 0) / live.total * 100) : 0;
   $("mHero").innerHTML = `<div style="min-width:0"><div class="st"><span class="dot ${dotc}"></span>${st}</div><div class="sub">${sub}</div>${run ? `<div class="bar"><i style="width:${Math.max(3, pct)}%"></i></div>` : ""}</div>
-   <div class="act">${cfg ? `<button class="btn" data-run="now" ${run || !ok ? "disabled" : ""}>${ic("bolt")}شيك هسه</button><button class="btn ghost" data-run="full" ${run || !ok ? "disabled" : ""}>فحص كامل</button>` : `<button class="btn" data-go="set">${ic("gear")}اضبط المتابعة</button>`}</div>`;
+   <div class="act">${!cfg ? `<button class="btn" data-go="set">${ic("gear")}اضبط المتابعة</button>`
+     : run ? `<button class="btn bad" data-run="stop" ${live.phase === "stopping" ? "disabled" : ""}>${ic("stop")}وگّف الفحص</button><button class="btn ghost" data-run="restart" ${live.phase === "stopping" ? "disabled" : ""}>${ic("redo")}عيد الفحص</button>`
+     : `<button class="btn" data-run="now" ${!ok ? "disabled" : ""}>${ic("bolt")}${live.stopped ? "كمّل الفحص" : "شيك هسه"}</button><button class="btn ghost" data-run="full" ${!ok ? "disabled" : ""}>فحص كامل</button>`}</div>`;
   // الأرقام
   const rows = allRows(), cnt = k => rows.filter(FL[k][1]).length;
   const cls = { on: "ok", off: "bad", hi: "warn", exp: "bad", soon: "warn" };
@@ -487,9 +494,10 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-coln
 async function runNow(kind) {
   if (!ST.cfg) { go("set"); return; }
   if (!gwOk()) { toast("البوابة مطفية، شغّلها بالحاسبة"); return; }
-  try { await cfgRef().set(kind === "full" ? { full: Date.now() } : { run: Date.now() }, { merge: true }); toast(kind === "full" ? "بدا الفحص الكامل لكل البورتات" : "بدا الفحص"); } catch (e) { toast("ما گدرنا ندز الطلب"); }
+  const t = Date.now(), up = kind === "full" ? { full: t } : kind === "stop" ? { stop: t } : kind === "restart" ? { stop: t, run: t + 1 } : { run: t };
+  try { await cfgRef().set(up, { merge: true }); toast({ full: "بدا الفحص الكامل لكل البورتات", stop: "دا يوگف الفحص", restart: "دا يوگف الفحص ويرجع يبديه من جديد" }[kind] || "بدا الفحص"); } catch (e) { toast("ما گدرنا ندز الطلب"); }
 }
-$("midBtn").onclick = () => { if (ST.live && ST.live.run) { go("mon"); return; } runNow("now"); go("mon"); };
+$("midBtn").onclick = () => { if (ST.live && ST.live.run && Date.now() - (ST.live.t || 0) < 5 * 60e3) { go("mon"); toast("الفحص شغال هسه، تگدر توگفه من فوگ"); return; } runNow("now"); go("mon"); };
 const cfgRef = () => db.collection("accounts").doc(ST.acct).collection("data").doc("mon__cfg");
 
 /* ================= البحث وتشيك العمود ================= */
@@ -534,14 +542,15 @@ function renderFind() {
   if (FB && FB.col) {
     const total = FB.total || ((ST.cfg && ST.cfg.maxP) || 100), done = FB.done || 0, pct = Math.round(done / total * 100), rows = FB.rows || [];
     const cells = Array.from({ length: total }, (x, i) => { const r = rows.find(y => y.p === i + 1); return `<div class="pc ${r ? (r.found ? (rowFromF(r).on === 1 ? "on" : "off") : "em") : ""}">p${i + 1}</div>`; }).join("");
-    o.innerHTML = `<div class="card br"><div class="rh"><div class="spin"></div><div style="flex:1;min-width:0"><b style="font-size:16px">دا يشيك العمود <span class="num">${esc(FB.q.toUpperCase())}</span></b><span class="muted" style="font-size:13px">${!FB.ack ? "دا يدز الطلب للبوابة…" : ST_TXT[FB.st] || "دا يفحص"}</span></div><b class="num">${pct}%</b></div><div class="bar"><i style="width:${Math.max(3, pct)}%"></i></div><div class="ports">${cells}</div></div>`; return;
+    o.innerHTML = `<div class="card br"><div class="rh"><div class="spin"></div><div style="flex:1;min-width:0"><b style="font-size:16px">دا يشيك العمود <span class="num">${esc(FB.q.toUpperCase())}</span></b><span class="muted" style="font-size:13px">${FB.stopping ? "دا يوگف…" : !FB.ack ? "دا يدز الطلب للبوابة…" : ST_TXT[FB.st] || "دا يفحص"}</span></div><b class="num">${pct}%</b></div><div class="bar"><i style="width:${Math.max(3, pct)}%"></i></div><div class="ports">${cells}</div>
+     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn bad" style="flex:1" data-colstop ${FB.stopping ? "disabled" : ""}>${ic("stop")}وگّف</button><button class="btn ghost" style="flex:1" data-colredo ${FB.stopping ? "disabled" : ""}>${ic("redo")}عيد الفحص</button></div></div>`; return;
   }
   if (FB) { o.innerHTML = `<div class="card br wait"><div class="spin"></div><b>دا يدوّر على <span class="num">${esc(FB.q)}</span></b><span class="muted" style="font-size:13px">${FB.kind === "ftth" ? "FTTH" : "الأبراج"} · ${FB.ack ? (ST_TXT[FB.st] || "") : "دا يدز الطلب للبوابة…"}</span></div>`; return; }
   const r = FR; if (!r) { o.innerHTML = ""; return; }
   if (!r.ok) { o.innerHTML = `<div class="card br wait"><svg class="i" style="width:34px;height:34px;color:var(--bad)"><use href="#i-alert"/></svg><b>${esc(r.err || "صار خلل")}</b><button class="btn ghost sm" data-retry>جرّب مرة ثانية</button></div>`; return; }
   if (r.col) {
     const rows = (r.rows || []).filter(x => x.found).map(rowFromF).map(x => ({ ...x, c: r.base || r.q })), on = rows.filter(x => x.on === 1).length, off = rows.filter(x => x.on === 0).length, hi = rows.filter(x => { const s = sig(x.pw); return s && s.hi; }).length;
-    o.innerHTML = `<div class="card br"><div class="rh"><svg class="i" style="width:30px;height:30px;color:var(--accent)"><use href="#i-wifi"/></svg><div style="flex:1;min-width:0"><b style="font-size:17px">العمود <span class="num">${esc(String(r.base || r.q).toUpperCase())}</span></b><span class="muted" style="font-size:13px">فحص <span class="num">${(r.rows || []).length}</span> بورت${r.ms ? " خلال <span class=\"num\">" + Math.max(1, Math.round(r.ms / 1000)) + "</span> ثانية" : ""}</span></div><button class="btn ghost sm" data-retry>عيد</button></div>
+    o.innerHTML = `<div class="card br"><div class="rh"><svg class="i" style="width:30px;height:30px;color:var(--accent)"><use href="#i-wifi"/></svg><div style="flex:1;min-width:0"><b style="font-size:17px">العمود <span class="num">${esc(String(r.base || r.q).toUpperCase())}</span></b><span class="muted" style="font-size:13px">${r.stopped ? `انوگف بعد <span class="num">${(r.rows || []).filter(x => !x.skip).length}</span> من <span class="num">${(r.rows || []).length}</span> بورت` : `فحص <span class="num">${(r.rows || []).length}</span> بورت`}${r.ms ? " خلال <span class=\"num\">" + Math.max(1, Math.round(r.ms / 1000)) + "</span> ثانية" : ""}</span></div><button class="btn ghost sm" data-retry>${ic("redo")}عيد الفحص</button></div>
      <div class="tiles" style="margin:12px 0 4px"><div class="tile"><small>المشتركين</small><b>${rows.length}</b></div><div class="tile ok"><small>متصل</small><b>${on}</b></div><div class="tile bad"><small>طافي</small><b>${off}</b></div><div class="tile warn"><small>بور عالي</small><b>${hi}</b></div></div></div>
      <div class="list" style="margin-top:10px">${rows.map(x => rowHTML(x)).join("") || '<div class="card empty">ماكو مشتركين بهذا العمود</div>'}</div>`; return;
   }
@@ -559,7 +568,15 @@ function renderFind() {
    <div class="pills">${st ? `<span class="pill ${on ? "ok" : "bad"}">${on ? "متصل هسه" : "مو متصل"}</span>` : ""}${d != null ? `<span class="pill ${d < 0 ? "bad" : d <= 3 ? "warn" : "ok"}">${d < 0 ? "خالص من " + (-d) + " يوم" : d === 0 ? "يخلص اليوم" : "باقي " + d + " يوم"}</span>` : ""}${r.alt ? `<span class="pill acc">لگيناه باسم <span class="num">${esc(r.alt)}</span></span>` : ""}</div>
    <div class="grid">${g}</div></div>`;
 }
+async function colStop(redo) {
+  if (!FB || !FB.col) return; const q = FB.q, target = FB.id; FB.stopping = true; renderFind();
+  try { await db.collection("accounts").doc(ST.acct).collection("data").doc("lk__req").set({ items: { [Date.now().toString(36) + "s"]: { op: "stop", target, t: Date.now() } } }, { merge: true }); }
+  catch (e) { FB.stopping = false; renderFind(); toast("ما گدرنا نوگفه"); return; }
+  if (redo) { const wait = setInterval(() => { if (!FB || FB.id !== target) { clearInterval(wait); lookup(q); } }, 300); setTimeout(() => clearInterval(wait), 30e3); }
+}
 document.addEventListener("click", e => {
+  if (e.target.closest("[data-colstop]")) { colStop(false); return; }
+  if (e.target.closest("[data-colredo]")) { colStop(true); return; }
   if (e.target.closest("[data-retry]") && FR) { lookup(FR.q); return; }
   if (e.target.closest("[data-swap]") && FR) { setKind(FR.kind === "ftth" ? "wl" : "ftth"); lookup(FR.q); }
 });
