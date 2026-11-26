@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-build" content="2026.11.26-3">
+<meta name="app-build" content="2026.11.26-4">
 <meta name="theme-color" content="#0b0c10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -109,6 +109,7 @@ main{padding:26px 28px 40px;max-width:1180px;width:100%;margin:0 auto;min-width:
 .hero .st{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
 .hero .sub{color:var(--dim);font-size:13.5px;margin-top:4px}
 .hero .act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.mode{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:600;color:var(--dim);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;flex-wrap:wrap}.mode svg{width:14px;height:14px}.mode.ok{color:var(--ok)}
 .bar{height:6px;border-radius:99px;background:var(--panel3);overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .5s}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,46%),1fr));gap:10px;margin:14px 0}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;text-align:right;transition:transform .15s,border-color .2s;min-width:0}
@@ -413,6 +414,8 @@ function renderGw() {
 setInterval(() => { renderGw(); }, 30e3);
 
 /* ================= المتابعة ================= */
+const secs = ms => { const s = Math.max(1, Math.round((ms || 0) / 1000)); return s < 90 ? `<span class="num">${s}</span> ثانية` : `<span class="num">${Math.round(s / 60)}</span> دقيقة`; };
+const rate = r => Math.round((r.checked || 0) / Math.max(1, (r.ms || 0) / 1000) * 10) / 10;
 const cabOf = c => { const m = String(c).match(/^(.*?)(f\d+)$/); return m ? [m[1], m[2]] : [c, ""]; };
 function allRows() {
   const out = []; const cols = (ST.res && ST.res.cols) || {};
@@ -447,8 +450,10 @@ function renderMon() {
   else if (run) { st = live.phase === "login" ? "دا يسجل دخول بموقع الشركة…" : live.phase === "browser" ? "دا يفتح المتصفح بالحاسبة…" : "دا يفحص هسه"; sub = live.total ? `<span class="num">${live.done || 0}</span> من <span class="num">${live.total}</span> بورت${live.full ? " · فحص كامل" : ""}` : "بدا الفحص"; dotc = "run"; }
   else if (live.stopped) { st = "الفحص انوگف"; sub = "انوگف " + ago(live.last) + " · انفحص <span class=\"num\">" + (live.done || 0) + "</span> من <span class=\"num\">" + (live.total || 0) + "</span> بورت" + (cfg.on && live.next ? " · الفحص التلقائي الجاي الساعة <span class=\"num\">" + hm(live.next) + "</span>" : ""); dotc = ""; }
   else if (live.err) { st = "آخر فحص ما كمل"; sub = esc(live.err); dotc = "bad"; }
-  else if (cfg.on) { st = "المتابعة شغالة"; sub = (res ? "آخر فحص " + ago(res.at) + " · خلال <span class=\"num\">" + Math.max(1, Math.round((res.ms || 0) / 1000)) + "</span> ثانية" : "ما صار فحص بعد") + (live.next ? " · الجاي الساعة <span class=\"num\">" + hm(live.next) + "</span>" : ""); dotc = "ok"; }
+  else if (cfg.on) { st = "المتابعة شغالة"; sub = (res ? "آخر فحص " + ago(res.at) + " · <span class=\"num\">" + (res.checked || 0) + "</span> بورت خلال " + secs(res.ms) : "ما صار فحص بعد") + (live.next ? " · الجاي الساعة <span class=\"num\">" + hm(live.next) + "</span>" : ""); dotc = "ok"; }
   else { st = "المتابعة موقفة"; sub = res ? "آخر فحص " + ago(res.at) + ". شغّلها من الإعدادات حتى يفحص كل " + (cfg.every || 10) + " دقايق" : "شغّلها من الإعدادات"; dotc = ""; }
+  if (res && res.via && !run) sub += res.via === "api" ? `<div class="mode ok">${ic("bolt")}فحص سريع · <span class="num">${rate(res)}</span> بورت بالثانية</div>` : `<div class="mode">${ic("clock")}فحص عادي · <span class="num">${rate(res)}</span> بورت بالثانية${res.why ? ` · <span class="faint">${esc(res.why)}</span>` : ""}</div>`;
+  if (run && live.started && live.done) sub += ` · <span class="num">${Math.round(live.done / Math.max(1, (Date.now() - live.started) / 1000) * 10) / 10}</span> بورت بالثانية`;
   const pct = run && live.total ? Math.round((live.done || 0) / live.total * 100) : 0;
   $("mHero").innerHTML = `<div style="min-width:0"><div class="st"><span class="dot ${dotc}"></span>${st}</div><div class="sub">${sub}</div>${run ? `<div class="bar"><i style="width:${Math.max(3, pct)}%"></i></div>` : ""}</div>
    <div class="act">${!cfg ? `<button class="btn" data-go="set">${ic("gear")}اضبط المتابعة</button>`
@@ -550,7 +555,7 @@ function renderFind() {
   if (!r.ok) { o.innerHTML = `<div class="card br wait"><svg class="i" style="width:34px;height:34px;color:var(--bad)"><use href="#i-alert"/></svg><b>${esc(r.err || "صار خلل")}</b><button class="btn ghost sm" data-retry>جرّب مرة ثانية</button></div>`; return; }
   if (r.col) {
     const rows = (r.rows || []).filter(x => x.found).map(rowFromF).map(x => ({ ...x, c: r.base || r.q })), on = rows.filter(x => x.on === 1).length, off = rows.filter(x => x.on === 0).length, hi = rows.filter(x => { const s = sig(x.pw); return s && s.hi; }).length;
-    o.innerHTML = `<div class="card br"><div class="rh"><svg class="i" style="width:30px;height:30px;color:var(--accent)"><use href="#i-wifi"/></svg><div style="flex:1;min-width:0"><b style="font-size:17px">العمود <span class="num">${esc(String(r.base || r.q).toUpperCase())}</span></b><span class="muted" style="font-size:13px">${r.stopped ? `انوگف بعد <span class="num">${(r.rows || []).filter(x => !x.skip).length}</span> من <span class="num">${(r.rows || []).length}</span> بورت` : `فحص <span class="num">${(r.rows || []).length}</span> بورت`}${r.ms ? " خلال <span class=\"num\">" + Math.max(1, Math.round(r.ms / 1000)) + "</span> ثانية" : ""}</span></div><button class="btn ghost sm" data-retry>${ic("redo")}عيد الفحص</button></div>
+    o.innerHTML = `<div class="card br"><div class="rh"><svg class="i" style="width:30px;height:30px;color:var(--accent)"><use href="#i-wifi"/></svg><div style="flex:1;min-width:0"><b style="font-size:17px">العمود <span class="num">${esc(String(r.base || r.q).toUpperCase())}</span></b><span class="muted" style="font-size:13px">${r.stopped ? `انوگف بعد <span class="num">${(r.rows || []).filter(x => !x.skip).length}</span> من <span class="num">${(r.rows || []).length}</span> بورت` : `فحص <span class="num">${(r.rows || []).length}</span> بورت`}${r.ms ? " خلال " + secs(r.ms) : ""}${r.via ? (r.via === "api" ? " · فحص سريع" : " · فحص عادي") : ""}</span>${r.why ? `<span class="faint" style="display:block;font-size:12px">${esc(r.why)}</span>` : ""}</div><button class="btn ghost sm" data-retry>${ic("redo")}عيد الفحص</button></div>
      <div class="tiles" style="margin:12px 0 4px"><div class="tile"><small>المشتركين</small><b>${rows.length}</b></div><div class="tile ok"><small>متصل</small><b>${on}</b></div><div class="tile bad"><small>طافي</small><b>${off}</b></div><div class="tile warn"><small>بور عالي</small><b>${hi}</b></div></div></div>
      <div class="list" style="margin-top:10px">${rows.map(x => rowHTML(x)).join("") || '<div class="card empty">ماكو مشتركين بهذا العمود</div>'}</div>`; return;
   }
