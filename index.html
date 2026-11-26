@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-build" content="2026.11.26-1">
+<meta name="app-build" content="2026.11.26-2">
 <meta name="theme-color" content="#0b0c10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -168,6 +168,15 @@ main{padding:26px 28px 40px;max-width:1180px;width:100%;margin:0 auto;min-width:
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;align-items:start}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tg{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.tg:last-child{border:0}.tg div{flex:1}.tg small{display:block;color:var(--dim);font-size:12.5px}
+.cabh{display:flex;flex-direction:column;margin:14px 0 8px}.cabh b{font-size:14.5px}.cabh span{font-size:12.5px}
+.cabr{display:grid;grid-template-columns:minmax(0,1fr) 128px 40px;gap:8px;align-items:center;margin-bottom:8px}
+.cabr .inp{height:44px}.cabr .nm{direction:ltr;text-align:left;text-transform:lowercase}
+.stp{display:flex;align-items:center;height:44px;border-radius:var(--r-sm);border:1px solid var(--line2);background:var(--panel2);overflow:hidden}
+.stp button{width:36px;height:100%;display:flex;align-items:center;justify-content:center;color:var(--dim)}.stp button svg{width:16px;height:16px}
+.stp input{flex:1;min-width:0;width:100%;border:0;background:none;text-align:center;outline:none;height:100%}
+.cabr .del{width:40px;height:44px;border-radius:var(--r-sm);background:rgba(242,89,106,.1);color:var(--bad);display:flex;align-items:center;justify-content:center}
+.cabr .del svg{width:18px;height:18px}
+.cabl{display:grid;grid-template-columns:minmax(0,1fr) 128px 40px;gap:8px;font-size:12px;color:var(--faint);margin-bottom:4px;padding:0 4px}
 .prev{font-size:13px;color:var(--dim);background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:4px;line-height:1.8}
 details summary{cursor:pointer;color:var(--dim);font-size:13.5px;font-weight:600;padding:6px 0}
 /* ===== sheet ===== */
@@ -264,16 +273,14 @@ details summary{cursor:pointer;color:var(--dim);font-size:13.5px;font-weight:600
      <div class="card br">
       <b style="font-size:16px">المتابعة التلقائية</b>
       <div class="tg"><div><b>شغّال</b><small>السيرفر يفحص كل الأعمدة لحاله حتى لو التطبيق مسدود</small></div><button class="sw" id="sOn" type="button"></button></div>
-      <div class="two" style="margin-top:12px">
-       <div class="field"><label for="sCabs">عدد الكابينات</label><input class="inp num" id="sCabs" type="number" inputmode="numeric" min="1" max="60"></div>
-       <div class="field"><label for="sCols">عدد الأعمدة بكل كابينة</label><input class="inp num" id="sCols" type="number" inputmode="numeric" min="1" max="64"></div>
+      <div class="cabh"><b>الكابينات</b><span class="faint">اكتب اسم كل كابينة وعدد أعمدتها</span></div>
+      <div id="cabEd"></div>
+      <button class="btn tint" id="cabAdd" type="button" style="width:100%;margin-top:8px"><svg class="i"><use href="#i-plus"/></svg>ضيف كابينة</button>
+      <div class="two" style="margin-top:14px">
        <div class="field"><label for="sMax">يفحص لحد البورت</label><input class="inp num" id="sMax" type="number" inputmode="numeric" min="16" max="128"></div>
        <div class="field"><label for="sEvery">كل كم دقيقة</label><input class="inp num" id="sEvery" type="number" inputmode="numeric" min="5" max="240"></div>
-       <div class="field"><label for="sPre">بداية اسم الكابينة</label><input class="inp num" id="sPre" autocapitalize="off" spellcheck="false" placeholder="mu"></div>
-       <div class="field"><label for="sFrom">أول رقم كابينة</label><input class="inp num" id="sFrom" type="number" inputmode="numeric" min="1"></div>
       </div>
       <div class="tg"><div><b>جرّب fmu هم</b><small>إذا البورت فارغ يجرّب اليوزر بـ fmu بدل mu (أو بالعكس)، لأن الفنيين مرات يكتبوه هيج</small></div><button class="sw" id="sAlt" type="button"></button></div>
-      <details><summary>أسماء كابينات مخصصة</summary><div class="field" style="margin-top:6px"><input class="inp num" id="sList" autocapitalize="off" spellcheck="false" placeholder="mu1, mu2, mu7"><span class="faint" style="font-size:12.5px">إذا كتبت هنا، تنفحص هذي الكابينات بس بدل العدد اللي فوگ</span></div></details>
       <div class="prev" id="sPrev"></div>
       <button class="btn" id="sSave" style="width:100%;margin-top:12px">احفظ إعدادات المتابعة</button>
      </div>
@@ -577,28 +584,59 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-lf]"
 const sw = (id, v) => { const e = $(id); if (v !== undefined) e.classList.toggle("on", !!v); return e.classList.contains("on"); };
 $("sOn").onclick = () => { sw("sOn", !sw("sOn")); prev(); };
 $("sAlt").onclick = () => { sw("sAlt", !sw("sAlt")); prev(); };
+let CABS = [];
+const cabNorm = v => low(v).replace(/[^a-z0-9]/g, "");
+function cabsFromCfg(c) {
+  if (Array.isArray(c.cabList) && c.cabList.length) return c.cabList.map(k => ({ n: k.n, c: k.c || 8 }));
+  if (c.list) return String(c.list).split(/[\s,،]+/).map(cabNorm).filter(Boolean).map(n => ({ n, c: c.cols || 8 }));
+  if (c.cabs) return Array.from({ length: c.cabs }, (x, i) => ({ n: (c.pre || "mu") + ((c.from || 1) + i), c: c.cols || 8 }));
+  return [];
+}
+function renderCabEd() {
+  $("cabEd").innerHTML = (CABS.length ? '<div class="cabl"><span>اسم الكابينة</span><span>عدد الأعمدة</span><span></span></div>' : '<div class="prev" style="text-align:center">ماكو كابينات بعد. دوس «ضيف كابينة» واكتب اسمها، مثلاً <span class="num">mu2</span></div>')
+    + CABS.map((k, i) => `<div class="cabr" data-i="${i}"><input class="inp nm num" data-cn value="${esc(k.n)}" placeholder="mu2" autocapitalize="off" autocomplete="off" spellcheck="false"><div class="stp"><button type="button" data-cs="1">${ic("plus")}</button><input class="num" data-cc inputmode="numeric" value="${k.c}"><button type="button" data-cs="-1">${ic("minus")}</button></div><button type="button" class="del" data-cd title="شيلها">${ic("x")}</button></div>`).join("");
+  prev();
+}
+$("cabAdd").onclick = () => {
+  const last = CABS[CABS.length - 1], m = last && String(last.n).match(/^(.*?)(\d+)$/);
+  CABS.push({ n: m ? m[1] + (+m[2] + 1) : "", c: last ? last.c : 8 }); renderCabEd();
+  const ins = $$("#cabEd [data-cn]"); const el = ins[ins.length - 1]; if (el && !el.value) el.focus();
+};
+$("cabEd").addEventListener("input", e => {
+  const r = e.target.closest(".cabr"); if (!r) return; const k = CABS[+r.dataset.i];
+  if (e.target.matches("[data-cn]")) k.n = cabNorm(e.target.value);
+  if (e.target.matches("[data-cc]")) k.c = Math.min(64, Math.max(1, parseInt(e.target.value, 10) || 1));
+  prev();
+});
+$("cabEd").addEventListener("change", e => { if (e.target.matches("[data-cn]")) e.target.value = cabNorm(e.target.value); if (e.target.matches("[data-cc]")) renderCabEd(); });
+$("cabEd").addEventListener("click", e => {
+  const r = e.target.closest(".cabr"); if (!r) return; const i = +r.dataset.i;
+  const st = e.target.closest("[data-cs]"); if (st) { CABS[i].c = Math.min(64, Math.max(1, CABS[i].c + +st.dataset.cs)); r.querySelector("[data-cc]").value = CABS[i].c; prev(); return; }
+  if (e.target.closest("[data-cd]")) { CABS.splice(i, 1); renderCabEd(); }
+});
 function fillSet() {
   const c = ST.cfg || {}; if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#v-set")) return;
   sw("sOn", !!c.on); sw("sAlt", c.alt !== false);
-  $("sCabs").value = c.cabs || 1; $("sCols").value = c.cols || 8; $("sMax").value = c.maxP || 100; $("sEvery").value = c.every || 10; $("sPre").value = c.pre || "mu"; $("sFrom").value = c.from || 1; $("sList").value = c.list || "";
+  $("sMax").value = c.maxP || 100; $("sEvery").value = c.every || 10;
   if (document.activeElement !== $("cUrl")) $("cUrl").value = c.base || DEF_URL;
-  prev();
+  CABS = cabsFromCfg(c); renderCabEd();
 }
 function readSet() {
   const n = (id, a, b, d) => Math.min(b, Math.max(a, parseInt($(id).value, 10) || d));
-  return { on: sw("sOn"), alt: sw("sAlt"), cabs: n("sCabs", 1, 60, 1), cols: n("sCols", 1, 64, 8), maxP: n("sMax", 16, 128, 100), every: n("sEvery", 5, 240, 10), pre: low($("sPre").value).replace(/[^a-z]/g, "") || "mu", from: n("sFrom", 1, 999, 1), list: $("sList").value.trim() };
+  const seen = new Set(), cabList = CABS.map(k => ({ n: cabNorm(k.n), c: Math.min(64, Math.max(1, +k.c || 8)) })).filter(k => k.n && !seen.has(k.n) && seen.add(k.n));
+  return { on: sw("sOn"), alt: sw("sAlt"), maxP: n("sMax", 16, 128, 100), every: n("sEvery", 5, 240, 10), cabList };
 }
 function prev() {
-  const c = readSet(); let cabs;
-  if (c.list) cabs = c.list.split(/[\s,،]+/).map(low).filter(Boolean); else cabs = Array.from({ length: c.cabs }, (x, i) => c.pre + (c.from + i));
-  const ncols = c.list ? cabs.reduce((a, x) => a + (/f\d+$/.test(x) ? 1 : c.cols), 0) : c.cabs * c.cols, ports = ncols * c.maxP;
-  const show = cabs.slice(0, 3).map(x => `<span class="num">${esc(x)}</span>`).join("، ") + (cabs.length > 3 ? " …" : "");
-  $("sPrev").innerHTML = `الكابينات: ${show}<br>اليوزرات تكون مثل <span class="num">${esc(cabs[0] || "mu1")}${/f\d+$/.test(cabs[0] || "") ? "" : "f1"}p1</span> لحد <span class="num">p${c.maxP}</span>${c.alt ? ` وإذا فارغ يجرّب <span class="num">f${esc(cabs[0] || "mu1")}…</span>` : ""}<br><span class="num">${ncols}</span> عمود · <span class="num">${ports.toLocaleString("en")}</span> بورت. البورتات اللي بيها مشتركين تنفحص كل <span class="num">${c.every}</span> دقايق، والفارغة تنفحص بالتدوير فيكمل كل شي تقريباً كل ساعة`;
+  const c = readSet();
+  if (!c.cabList.length) { $("sPrev").innerHTML = "ضيف كابينة وحدة على الأقل حتى تشتغل المتابعة"; return; }
+  const ncols = c.cabList.reduce((a, k) => a + k.c, 0), ports = ncols * c.maxP, f = c.cabList[0];
+  $("sPrev").innerHTML = `<span class="num">${c.cabList.length}</span> كابينة · <span class="num">${ncols}</span> عمود · <span class="num">${ports.toLocaleString("en")}</span> بورت<br>اليوزرات تكون مثل <span class="num">${esc(f.n)}f1p1</span> لحد <span class="num">${esc(f.n)}f${f.c}p${c.maxP}</span>${c.alt && /^mu/.test(f.n) ? ` وإذا فارغ يجرّب <span class="num">f${esc(f.n)}f1p1</span>` : ""}<br>البورتات اللي بيها مشتركين تنفحص كل <span class="num">${c.every}</span> دقايق، والفارغة بالتدوير فيكمل كلشي تقريباً كل ساعة`;
 }
-["sCabs", "sCols", "sMax", "sEvery", "sPre", "sFrom", "sList"].forEach(id => $(id).addEventListener("input", prev));
+["sMax", "sEvery"].forEach(id => $(id).addEventListener("input", prev));
 $("sSave").onclick = async () => {
-  const c = readSet(); const b = $("sSave"); b.disabled = true;
-  try { await cfgRef().set({ ...c, base: ((ST.cfg && ST.cfg.base) || DEF_URL), at: Date.now(), ...(c.on && !(ST.cfg && ST.cfg.on) ? { run: Date.now() } : {}) }, { merge: true }); toast(c.on ? "انحفظت، والمتابعة شغالة" : "انحفظت"); }
+  const c = readSet(); if (c.on && !c.cabList.length) { toast("ضيف كابينة وحدة على الأقل"); return; }
+  const b = $("sSave"); b.disabled = true;
+  try { await cfgRef().set({ ...c, cabs: firebase.firestore.FieldValue.delete(), cols: firebase.firestore.FieldValue.delete(), pre: firebase.firestore.FieldValue.delete(), from: firebase.firestore.FieldValue.delete(), list: firebase.firestore.FieldValue.delete(), base: ((ST.cfg && ST.cfg.base) || DEF_URL), at: Date.now(), ...(c.on && !(ST.cfg && ST.cfg.on) ? { run: Date.now() } : {}) }, { merge: true }); toast(c.on ? "انحفظت، والمتابعة شغالة" : "انحفظت"); }
   catch (e) { toast("ما گدرنا نحفظ، تأكد من النت"); }
   b.disabled = false;
 };
