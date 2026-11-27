@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-build" content="2026.11.26-4">
+<meta name="app-build" content="2026.11.27-1">
 <meta name="theme-color" content="#0b0c10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -123,6 +123,7 @@ main{padding:26px 28px 40px;max-width:1180px;width:100%;margin:0 auto;min-width:
 .cab .ch{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .cab .ch b{font-family:var(--fm);font-size:18px;direction:ltr}
 .cab .ch .sp{flex:1}
+.cabbar{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;flex-wrap:wrap}.cabst{flex:1;min-width:0;font-size:12.5px;color:var(--faint);display:flex;align-items:center;gap:6px}.cabst.bad{color:var(--bad)}.cabst.run{color:var(--accent);font-weight:700}.cab.busy{border-color:rgba(var(--acc-rgb),.5)}
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
 .col{border-radius:12px;background:var(--panel2);border:1px solid var(--line);padding:8px 6px;text-align:center;transition:transform .12s;position:relative;overflow:hidden}
 .col:active{transform:scale(.95)}
@@ -447,7 +448,7 @@ function renderMon() {
   if (!cfg) { st = "المتابعة مو مضبوطة"; sub = "روح للإعدادات واكتب عدد الكابينات والأعمدة وشغّلها"; dotc = ""; }
   else if (!ok) { st = gwOk() ? "البوابة تحتاج تحديث" : "البوابة مطفية"; sub = gwOk() ? "البوابة اللي بالحاسبة نسخة قديمة ما بيها المتابعة. حدّث ملفاتها وسوي restart.bat" : "شغّل البوابة بالحاسبة حتى تشتغل المتابعة"; dotc = "bad"; }
   else if (run && live.phase === "stopping") { st = "دا يوگف الفحص…"; sub = "ينتظر يخلص البورتات اللي بيدها هسه"; dotc = "run"; }
-  else if (run) { st = live.phase === "login" ? "دا يسجل دخول بموقع الشركة…" : live.phase === "browser" ? "دا يفتح المتصفح بالحاسبة…" : "دا يفحص هسه"; sub = live.total ? `<span class="num">${live.done || 0}</span> من <span class="num">${live.total}</span> بورت${live.full ? " · فحص كامل" : ""}` : "بدا الفحص"; dotc = "run"; }
+  else if (run) { st = live.phase === "login" ? "دا يسجل دخول بموقع الشركة…" : live.phase === "browser" ? "دا يفتح المتصفح بالحاسبة…" : (live.cur ? "دا يفحص الكابينة " + esc(String(live.cur).toUpperCase()) : "دا يفحص هسه"); sub = (live.cn > 1 ? `كابينة <span class="num">${(live.ci || 0) + 1}</span> من <span class="num">${live.cn}</span> · ` : "") + (live.total ? `<span class="num">${live.done || 0}</span> من <span class="num">${live.total}</span> بورت${live.full ? " · فحص كامل" : ""}` : "بدا الفحص") + (res && res.partial ? " · النتائج تتحدث كابينة كابينة" : ""); dotc = "run"; }
   else if (live.stopped) { st = "الفحص انوگف"; sub = "انوگف " + ago(live.last) + " · انفحص <span class=\"num\">" + (live.done || 0) + "</span> من <span class=\"num\">" + (live.total || 0) + "</span> بورت" + (cfg.on && live.next ? " · الفحص التلقائي الجاي الساعة <span class=\"num\">" + hm(live.next) + "</span>" : ""); dotc = ""; }
   else if (live.err) { st = "آخر فحص ما كمل"; sub = esc(live.err); dotc = "bad"; }
   else if (cfg.on) { st = "المتابعة شغالة"; sub = (res ? "آخر فحص " + ago(res.at) + " · <span class=\"num\">" + (res.checked || 0) + "</span> بورت خلال " + secs(res.ms) : "ما صار فحص بعد") + (live.next ? " · الجاي الساعة <span class=\"num\">" + hm(live.next) + "</span>" : ""); dotc = "ok"; }
@@ -468,15 +469,19 @@ function renderMon() {
     const L = rows.filter(FL[ST.filter][1]).sort((a, b) => a.c.localeCompare(b.c, "en", { numeric: true }) || a.p - b.p);
     $("mList").innerHTML = `<div class="sec-h"><b>${FL[ST.filter][0]}</b><span class="pill num">${L.length}</span><span class="sp"></span><button class="btn ghost sm" data-flt="">سد</button></div><div class="list">${L.map(r => rowHTML(r, true)).join("") || '<div class="empty">ماكو</div>'}</div>`;
   } else $("mList").innerHTML = "";
-  // الكابينات
+  // الكابينات: من الإعدادات + اللي بالنتيجة، وكل وحدة بيها زر فحص
   const cols = (res && res.cols) || {}; const cabs = {};
-  for (const c of Object.keys(cols)) { const [cb, f] = cabOf(c); (cabs[cb] = cabs[cb] || []).push(c); }
-  $("mCabHint").textContent = res ? "دوس على أي عمود تطلعلك البورتات" : "";
-  if (!res) { $("mCabs").innerHTML = `<div class="card empty" style="grid-column:1/-1">${ic("radar")}${cfg ? "أول فحص راح يطلع هنا" : "ماكو بيانات بعد"}</div>`; return; }
+  ((cfg && cfg.cabList) || []).forEach(k => { const n = low(k.n); if (!n) return; cabs[n] = cabs[n] || []; for (let f = 1; f <= (+k.c || 8); f++) if (!cabs[n].includes(n + "f" + f)) cabs[n].push(n + "f" + f); });
+  for (const c of Object.keys(cols)) { const [cb] = cabOf(c); (cabs[cb] = cabs[cb] || []); if (!cabs[cb].includes(c)) cabs[cb].push(c); }
+  $("mCabHint").textContent = Object.keys(cabs).length ? "دوس على عمود تطلعلك بورتاته، أو افحص كابينة وحدة" : "";
+  if (!Object.keys(cabs).length) { $("mCabs").innerHTML = `<div class="card empty" style="grid-column:1/-1">${ic("radar")}${cfg ? "ضيف الكابينات من الإعدادات" : "ماكو بيانات بعد"}</div>`; return; }
+  const at = (res && res.cabAt) || {}, er = (res && res.cabErr) || {}, curCab = run ? (live.cur || live.cab || "") : "";
   $("mCabs").innerHTML = Object.entries(cabs).sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })).map(([cb, cl]) => {
-    const R = cl.flatMap(c => cols[c] || []), on = R.filter(r => r[3] === 1).length, off = R.filter(r => r[3] === 0).length;
+    const R = cl.flatMap(c => cols[c] || []), on = R.filter(r => r[3] === 1).length, off = R.filter(r => r[3] === 0).length, busy = curCab === cb;
     cl.sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-    return `<div class="card cab"><div class="ch"><svg class="i" style="color:var(--accent)"><use href="#i-cab"/></svg><b>${esc(cb.toUpperCase())}</b><span class="sp"></span><span class="pill num">${R.length}</span><span class="pill ok">${on} متصل</span>${off ? `<span class="pill bad">${off} طافي</span>` : ""}</div>
+    const meta = busy ? '<span class="cabst run"><span class="dot run"></span>دا ينفحص هسه</span>' : er[cb] ? `<span class="cabst bad">${esc(er[cb])}</span>` : at[cb] ? `<span class="cabst">آخر فحص ${ago(at[cb])}</span>` : '<span class="cabst">ما انفحصت بعد</span>';
+    return `<div class="card cab ${busy ? "busy" : ""}"><div class="ch"><svg class="i" style="color:var(--accent)"><use href="#i-cab"/></svg><b>${esc(cb.toUpperCase())}</b><span class="sp"></span>${R.length ? `<span class="pill num">${R.length}</span><span class="pill ok">${on} متصل</span>${off ? `<span class="pill bad">${off} طافي</span>` : ""}` : ""}</div>
+     <div class="cabbar">${meta}<button class="btn tint sm" data-cabrun="${esc(cb)}" ${run || !ok ? "disabled" : ""}>${ic("bolt")}افحص الكابينة</button></div>
      <div class="cols">${cl.map(c => { const r = cols[c] || [], o = r.filter(x => x[3] === 0).length, n = r.length, w = n ? Math.round((n - o) / n * 100) : 0;
       return `<button class="col ${o ? (o / Math.max(1, n) > .3 ? "many-off" : "has-off") : ""}" data-col="${esc(c)}">${o ? `<span class="ofc">${o}</span>` : ""}<b>${esc(cabOf(c)[1].toUpperCase())}</b><span><span class="num">${n}</span> مشترك</span><i style="width:${n ? w : 0}%"></i></button>`; }).join("")}</div></div>`;
   }).join("");
@@ -486,6 +491,7 @@ document.addEventListener("click", e => {
   const c = e.target.closest("[data-col]"); if (c) { openCol(c.dataset.col); return; }
   const s = e.target.closest("[data-sub]"); if (s) { closeSheet(); go("find"); $("fQ").value = s.dataset.sub; hint(); lookup(s.dataset.sub); return; }
   const r = e.target.closest("[data-run]"); if (r) { runNow(r.dataset.run); return; }
+  const cr = e.target.closest("[data-cabrun]"); if (cr) { cabRun(cr.dataset.cabrun); return; }
 });
 function openCol(c) {
   const rows = ((ST.res && ST.res.cols && ST.res.cols[c]) || []).map(r => ({ c, p: r[0], u: r[1], n: r[2], on: r[3], pw: r[4], e: r[5], t: r[6] }));
@@ -501,6 +507,10 @@ async function runNow(kind) {
   if (!gwOk()) { toast("البوابة مطفية، شغّلها بالحاسبة"); return; }
   const t = Date.now(), up = kind === "full" ? { full: t } : kind === "stop" ? { stop: t } : kind === "restart" ? { stop: t, run: t + 1 } : { run: t };
   try { await cfgRef().set(up, { merge: true }); toast({ full: "بدا الفحص الكامل لكل البورتات", stop: "دا يوگف الفحص", restart: "دا يوگف الفحص ويرجع يبديه من جديد" }[kind] || "بدا الفحص"); } catch (e) { toast("ما گدرنا ندز الطلب"); }
+}
+async function cabRun(n) {
+  if (!gwOk()) { toast("البوابة مطفية، شغّلها بالحاسبة"); return; }
+  try { await cfgRef().set({ cab: { n, t: Date.now() } }, { merge: true }); toast("بدا فحص الكابينة " + n.toUpperCase()); window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { toast("ما گدرنا ندز الطلب"); }
 }
 $("midBtn").onclick = () => { if (ST.live && ST.live.run && Date.now() - (ST.live.t || 0) < 5 * 60e3) { go("mon"); toast("الفحص شغال هسه، تگدر توگفه من فوگ"); return; } runNow("now"); go("mon"); };
 const cfgRef = () => db.collection("accounts").doc(ST.acct).collection("data").doc("mon__cfg");
